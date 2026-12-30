@@ -78,8 +78,8 @@ export default function DigitGrid({
         return (
           <div
             key={rowIdx}
-            className={`flex items-center gap-2 sm:gap-4 py-1.5 px-2 rounded-lg transition-colors duration-200 ${
-              isRowHovered ? "bg-primary/5 shadow-[0_0_20px_hsl(var(--primary)/0.05)]" : ""
+            className={`flex items-center gap-2 sm:gap-4 py-1.5 px-2 rounded-lg transition-all duration-200 ${
+              isRowHovered ? "bg-primary/10 ring-1 ring-inset ring-primary/20 shadow-[0_0_24px_hsl(var(--primary)/0.14)]" : ""
             }`}
             onMouseEnter={() => setHoveredRow(rowIdx)}
             onMouseLeave={() => setHoveredRow(null)}

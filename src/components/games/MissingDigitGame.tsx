@@ -94,7 +94,7 @@ export default function MissingDigitGame() {
               whileHover={selected === null ? { scale: 1.1 } : {}}
               whileTap={selected === null ? { scale: 0.9 } : {}}
               onClick={() => handleSelect(d)}
-              className={`digit-font text-xl font-bold py-4 rounded-xl transition-all ${btnClass}`}
+              className={`digit-font text-xl font-bold py-3 rounded-xl transition-all ${btnClass}`}
             >
               {d}
             </motion.button>
@@ -103,22 +103,31 @@ export default function MissingDigitGame() {
       </div>
 
       {selected !== null && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-center">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            {isCorrect ? (
-              <><Check className="w-5 h-5 text-success" /><span className="text-success font-semibold">Correct!</span></>
-            ) : (
-              <><X className="w-5 h-5 text-destructive" /><span className="text-destructive font-semibold">The answer was {question.answer}</span></>
-            )}
+        <motion.div
+          role="status"
+          aria-live="polite"
+          initial={{ opacity: 0, y: 16, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          className="fixed inset-x-0 z-50 px-4 pointer-events-none"
+          style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        >
+          <div className="glass-strong pointer-events-auto mx-auto flex w-full max-w-md items-center justify-between gap-3 rounded-2xl p-2 sm:p-2.5 shadow-2xl">
+            <div className="flex min-w-0 items-center gap-2">
+              {isCorrect ? (
+                <><Check className="w-5 h-5 shrink-0 text-success" /><span className="text-success font-semibold">Correct!</span></>
+              ) : (
+                <><X className="w-5 h-5 shrink-0 text-destructive" /><span className="text-destructive font-semibold">Answer: {question.answer}</span></>
+              )}
+            </div>
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={next}
+              className="shrink-0 px-5 py-2 rounded-xl bg-gradient-to-r from-primary to-accent font-semibold text-primary-foreground inline-flex items-center gap-2"
+            >
+              Next <ArrowRight className="w-4 h-4" />
+            </motion.button>
           </div>
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={next}
-            className="px-6 py-2 rounded-xl bg-gradient-to-r from-primary to-accent font-semibold text-primary-foreground inline-flex items-center gap-2"
-          >
-            Next <ArrowRight className="w-4 h-4" />
-          </motion.button>
         </motion.div>
       )}
     </div>

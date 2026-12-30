@@ -50,6 +50,56 @@
     --sidebar-border: 220 15% 16%;
     --sidebar-ring: 190 95% 50%;
   }
+
+  :root.light {
+    color-scheme: light;
+
+    --background: 38 28% 94%;
+    --foreground: 222 28% 16%;
+
+    --card: 40 32% 97%;
+    --card-foreground: 222 28% 16%;
+
+    --popover: 40 32% 97%;
+    --popover-foreground: 222 28% 16%;
+
+    --primary: 190 68% 40%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 36 20% 88%;
+    --secondary-foreground: 222 28% 20%;
+
+    --muted: 36 20% 89%;
+    --muted-foreground: 220 13% 42%;
+
+    --accent: 263 58% 48%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 65% 44%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 35 18% 82%;
+    --input: 35 18% 82%;
+    --ring: 190 68% 40%;
+
+    --glow-primary: 190 68% 40%;
+    --glow-accent: 263 58% 48%;
+    --success: 150 58% 34%;
+    --success-foreground: 150 30% 98%;
+
+    --sidebar-background: 38 28% 92%;
+    --sidebar-foreground: 222 28% 16%;
+    --sidebar-primary: 190 68% 40%;
+    --sidebar-primary-foreground: 210 40% 98%;
+    --sidebar-accent: 36 20% 88%;
+    --sidebar-accent-foreground: 222 28% 20%;
+    --sidebar-border: 35 18% 82%;
+    --sidebar-ring: 190 68% 40%;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+  }
 }
 
 @layer base {
@@ -59,6 +109,10 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -117,4 +171,21 @@
       linear-gradient(90deg, hsl(var(--border) / 0.3) 1px, transparent 1px);
     background-size: 60px 60px;
   }
+
+  .digit-pan-viewport {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    cursor: grab;
+  }
+
+  .digit-pan-viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .digit-pan-viewport:active {
+    cursor: grabbing;
+  }
+
 }

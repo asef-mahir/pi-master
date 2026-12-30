@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Brain, Gamepad2, Trophy, BarChart3, Eye, GraduationCap, Menu, X } from "lucide-react";
+import { Brain, Gamepad2, Trophy, BarChart3, Eye, GraduationCap, Menu, X, Sun, Moon } from "lucide-react";
 
 const navItems = [
   { path: "/", label: "Home", icon: Brain },
@@ -15,6 +15,26 @@ const navItems = [
 export default function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const focusBeforeThemeToggle = useRef<HTMLElement | null>(null);
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try {
+      return localStorage.getItem("pi-master-theme-v2") === "dark" ? "dark" : "light";
+    } catch {
+      return "dark";
+    }
+  });
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("light", theme === "light");
+    root.classList.toggle("dark", theme === "dark");
+    root.style.colorScheme = theme;
+    try {
+      localStorage.setItem("pi-master-theme-v2", theme);
+    } catch {
+      // The theme still works for this session when storage is unavailable.
+    }
+  }, [theme]);
 
   return (
     <div className="min-h-screen bg-background sm:bg-grid relative">
@@ -49,6 +69,43 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               );
             })}
           </div>
+
+          <button
+            type="button"
+            onPointerDown={() => {
+              const activeElement = document.activeElement;
+              focusBeforeThemeToggle.current = activeElement instanceof HTMLElement && activeElement !== document.body
+                ? activeElement
+                : null;
+            }}
+            onClick={() => {
+              setTheme((current) => current === "dark" ? "light" : "dark");
+              const previouslyFocused = focusBeforeThemeToggle.current;
+              focusBeforeThemeToggle.current = null;
+              if (previouslyFocused) {
+                requestAnimationFrame(() => {
+                  if (previouslyFocused.isConnected) previouslyFocused.focus({ preventScroll: true });
+                });
+              }
+            }}
+            className="ml-auto md:ml-0 mr-2 md:mr-0 flex items-center justify-center gap-2 w-11 h-11 rounded-xl glass text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={theme}
+                initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
+                transition={{ duration: 0.18 }}
+                className="flex"
+              >
+                {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </motion.span>
+            </AnimatePresence>
+            <span className="sr-only">Toggle color theme</span>
+          </button>
 
           {/* Mobile nav toggle */}
           <button

@@ -67,16 +67,16 @@ export function calculateScore(digitsCorrect: number, timeMs: number): number {
 
 export function getDigitColor(digit: string): string {
   const colors: Record<string, string> = {
-    "0": "text-red-400",
-    "1": "text-cyan-400",
-    "2": "text-emerald-400",
-    "3": "text-yellow-400",
-    "4": "text-purple-400",
-    "5": "text-pink-400",
-    "6": "text-orange-400",
-    "7": "text-blue-400",
-    "8": "text-teal-400",
-    "9": "text-indigo-400",
+    "0": "text-red-700 dark:text-red-400",
+    "1": "text-cyan-700 dark:text-cyan-400",
+    "2": "text-emerald-700 dark:text-emerald-400",
+    "3": "text-yellow-700 dark:text-yellow-400",
+    "4": "text-purple-700 dark:text-purple-400",
+    "5": "text-pink-700 dark:text-pink-400",
+    "6": "text-orange-700 dark:text-orange-400",
+    "7": "text-blue-700 dark:text-blue-400",
+    "8": "text-teal-700 dark:text-teal-400",
+    "9": "text-indigo-700 dark:text-indigo-400",
   };
   return colors[digit] || "text-foreground";
 }

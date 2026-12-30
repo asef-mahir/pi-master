@@ -14,9 +14,9 @@ function computeBuckets(days: HeatmapDay[]): number[] {
 
 function intensityClass(correct: number, buckets: number[]): string {
   if (correct === 0) return "bg-secondary/30";
-  if (correct <= buckets[0]) return "bg-primary/25";
-  if (correct <= buckets[1]) return "bg-primary/45";
-  if (correct <= buckets[2]) return "bg-primary/70";
+  if (correct <= buckets[0]) return "bg-primary/35";
+  if (correct <= buckets[1]) return "bg-primary/55";
+  if (correct <= buckets[2]) return "bg-primary/75";
   return "bg-primary glow-primary";
 }
 
@@ -95,9 +95,9 @@ export default function ActivityHeatmap() {
       <div className="flex items-center gap-1.5 mt-3 text-xs text-muted-foreground">
         <span>Less</span>
         <span className="w-3 h-3 rounded-sm bg-secondary/30" />
-        <span className="w-3 h-3 rounded-sm bg-primary/25" />
-        <span className="w-3 h-3 rounded-sm bg-primary/45" />
-        <span className="w-3 h-3 rounded-sm bg-primary/70" />
+        <span className="w-3 h-3 rounded-sm bg-primary/35" />
+        <span className="w-3 h-3 rounded-sm bg-primary/55" />
+        <span className="w-3 h-3 rounded-sm bg-primary/75" />
         <span className="w-3 h-3 rounded-sm bg-primary" />
         <span>More</span>
       </div>

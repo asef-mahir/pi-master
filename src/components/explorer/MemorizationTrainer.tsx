@@ -150,11 +150,11 @@ export default function MemorizationTrainer({ chunkSize }: MemorizationTrainerPr
         {state === "result" && (
           <motion.div key="result" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6">
             <div className={`w-12 h-12 rounded-full mx-auto mb-3 flex items-center justify-center ${isCorrect ? "bg-emerald-500/20" : "bg-destructive/20"}`}>
-              {isCorrect ? <Check className="w-6 h-6 text-emerald-400" /> : <X className="w-6 h-6 text-destructive" />}
+              {isCorrect ? <Check className="w-6 h-6 text-success" /> : <X className="w-6 h-6 text-destructive" />}
             </div>
             <h4 className="font-bold mb-1">{isCorrect ? "Perfect!" : `${correctCount}/${digitCount} correct`}</h4>
             <p className="text-muted-foreground text-sm font-mono mb-1">Expected: <span className="text-primary">{digits}</span></p>
-            <p className="text-muted-foreground text-sm font-mono mb-4">You typed: <span className={isCorrect ? "text-emerald-400" : "text-destructive"}>{cleanInput || "(empty)"}</span></p>
+            <p className="text-muted-foreground text-sm font-mono mb-4">You typed: <span className={isCorrect ? "text-success" : "text-destructive"}>{cleanInput || "(empty)"}</span></p>
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}

@@ -8,12 +8,12 @@ export default function Benchmark() {
   const [state, setState] = useState<"idle" | "running" | "done">("idle");
   const [input, setInput] = useState("");
   const [correctCount, setCorrectCount] = useState(0);
-  const [startTime, setStartTime] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [score, setScore] = useState(0);
   const [bestDigits, setBestDigits] = useState(() => getBestScore("benchmark"));
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const timerRef = useRef<number>();
+  const startTimeRef = useRef(0);
 
   const start = useCallback(() => {
     setState("running");
@@ -21,10 +21,22 @@ export default function Benchmark() {
     setCorrectCount(0);
     setElapsed(0);
     const now = Date.now();
-    setStartTime(now);
+    startTimeRef.current = now;
     timerRef.current = window.setInterval(() => setElapsed(Date.now() - now), 100);
     setTimeout(() => inputRef.current?.focus(), 100);
   }, []);
+
+  const finish = useCallback((digits: number, hadMistake: boolean) => {
+    clearInterval(timerRef.current);
+    const el = Date.now() - startTimeRef.current;
+    setElapsed(el);
+    setCorrectCount(digits);
+    const s = calculateScore(digits, el);
+    setScore(s);
+    logSession({ game: "benchmark", score: digits, correct: digits, total: digits + (hadMistake ? 1 : 0) });
+    if (digits > bestDigits) setBestDigits(digits);
+    setState("done");
+  }, [bestDigits]);
 
   const handleInput = useCallback((value: string) => {
     const clean = value.replace(/[^0-9]/g, "");
@@ -35,19 +47,7 @@ export default function Benchmark() {
     }
     setInput(clean);
     setCorrectCount(v.correctCount);
-  }, []);
-
-  const finish = useCallback((digits: number, hadMistake: boolean) => {
-    clearInterval(timerRef.current);
-    const el = Date.now() - startTime;
-    setElapsed(el);
-    setCorrectCount(digits);
-    const s = calculateScore(digits, el);
-    setScore(s);
-    logSession({ game: "benchmark", score: digits, correct: digits, total: digits + (hadMistake ? 1 : 0) });
-    if (digits > bestDigits) setBestDigits(digits);
-    setState("done");
-  }, [startTime, bestDigits]);
+  }, [finish]);
 
   const submitManual = useCallback(() => {
     const v = validateInput(input);
@@ -70,7 +70,7 @@ export default function Benchmark() {
             <h1 className="text-3xl font-bold flex items-center gap-3">
               <Trophy className="w-8 h-8 text-primary" /> Benchmark
             </h1>
-            <p className="text-muted-foreground">Official pi memorization test</p>
+            <p className="text-muted-foreground">A personal test of how many digits you can recall</p>
           </div>
           {bestDigits > 0 && (
             <div className="glass rounded-xl px-4 py-2 text-center">
@@ -85,7 +85,7 @@ export default function Benchmark() {
             <div className="glass rounded-2xl p-8 max-w-md mx-auto mb-8">
               <Trophy className="w-12 h-12 text-primary mx-auto mb-4" />
               <h2 className="text-xl font-bold mb-3">Ready for the test?</h2>
-              <p className="text-muted-foreground text-sm">Type as many digits of π as you can. The timer starts when you begin. One wrong digit ends the test.</p>
+              <p className="text-muted-foreground text-sm">The timer starts when you press Start Benchmark. Type the digits after the decimal point; one wrong digit ends the test. You can also finish manually.</p>
             </div>
             <motion.button
               whileHover={{ scale: 1.05 }}

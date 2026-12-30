@@ -8,7 +8,7 @@ const features = [
   { icon: Eye, title: "Pi Explorer", desc: "Visualize and search thousands of digits", path: "/explorer", color: "from-cyan-500 to-blue-500" },
   { icon: GraduationCap, title: "Training", desc: "Adaptive memorization with progressive levels", path: "/training", color: "from-emerald-500 to-teal-500" },
   { icon: Gamepad2, title: "Games", desc: "Missing digit, speed recall & typing challenges", path: "/games", color: "from-purple-500 to-violet-500" },
-  { icon: Trophy, title: "Benchmark", desc: "Official pi memorization test", path: "/benchmark", color: "from-amber-500 to-orange-500" },
+  { icon: Trophy, title: "Benchmark", desc: "Measure how many digits you can recall", path: "/benchmark", color: "from-amber-500 to-orange-500" },
   { icon: BarChart3, title: "Statistics", desc: "Track growth, accuracy and streaks", path: "/stats", color: "from-pink-500 to-rose-500" },
 ];
 
@@ -45,7 +45,7 @@ export default function Index() {
             </h1>
 
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-              Train your memory, challenge yourself with games, and compete on global leaderboards. 
+              Train your memory, explore pi, and challenge yourself with practice games.
               How many digits can you remember?
             </p>
 

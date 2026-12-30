@@ -11,7 +11,9 @@ export default function TypingChallengeGame() {
   const [startTime, setStartTime] = useState(0);
   const [finalScore, setFinalScore] = useState(0);
   const [bestScore, setBestScore] = useState(() => getBestScore("typing"));
+  const [inputFocused, setInputFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const focusHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const expectedDigits = getRawDigits(0, 100);
 
@@ -43,6 +45,10 @@ export default function TypingChallengeGame() {
   useEffect(() => {
     if (state === "playing") inputRef.current?.focus();
   }, [state]);
+
+  useEffect(() => () => {
+    if (focusHintTimer.current) clearTimeout(focusHintTimer.current);
+  }, []);
 
   return (
     <div>
@@ -85,16 +91,30 @@ export default function TypingChallengeGame() {
               ref={inputRef}
               value={input}
               onChange={(e) => handleInput(e.target.value)}
+              onFocus={() => {
+                if (focusHintTimer.current) clearTimeout(focusHintTimer.current);
+                focusHintTimer.current = null;
+                setInputFocused(true);
+              }}
+              onBlur={() => {
+                if (focusHintTimer.current) clearTimeout(focusHintTimer.current);
+                focusHintTimer.current = setTimeout(() => setInputFocused(false), 250);
+              }}
               className="opacity-0 absolute pointer-events-auto w-0 h-0"
               autoComplete="off"
               inputMode="numeric"
               autoCapitalize="off"
               autoCorrect="off"
             />
-            {/* Click area to refocus */}
-            <button onClick={() => inputRef.current?.focus()} className="w-full text-center text-xs text-muted-foreground/50 py-2">
-              Click here if input loses focus
-            </button>
+            {!inputFocused && (
+              <button
+                onClick={() => inputRef.current?.focus()}
+                aria-label="Refocus the Pi typing input"
+                className="w-full text-center text-xs text-muted-foreground/50 py-2"
+              >
+                Click here if input loses focus
+              </button>
+            )}
           </div>
           <div className="flex justify-center gap-8 text-center">
             <div>

@@ -20,7 +20,7 @@ function formatSessionDate(timestamp: number): string {
 function accuracyColor(pct: number): string {
   if (pct >= 90) return "text-success";
   if (pct >= 70) return "text-primary";
-  if (pct >= 50) return "text-amber-400";
+  if (pct >= 50) return "text-amber-700 dark:text-amber-400";
   return "text-destructive";
 }
 
@@ -45,7 +45,8 @@ export default function Stats() {
         <h1 className="text-3xl font-bold flex items-center gap-3 mb-2">
           <BarChart3 className="w-8 h-8 text-primary" /> Statistics
         </h1>
-        <p className="text-muted-foreground mb-10">Your pi memorization journey</p>
+        <p className="text-muted-foreground mb-2">Your pi memorization journey</p>
+        <p className="text-sm text-muted-foreground mb-10">Progress is stored in this browser on this device, not synced to an account. Clearing this site’s browser data will erase it.</p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 max-w-4xl mb-8">
           {stats.map((s, i) => (
