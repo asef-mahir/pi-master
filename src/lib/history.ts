@@ -8,6 +8,13 @@ export interface SessionRecord {
   score: number;
   correct?: number;
   total?: number;
+  trainingSetId?: string;
+}
+
+export interface TrainingSetProgress {
+  sessionCount: number;
+  lastPracticed: number | null;
+  bestAccuracy: number | null;
 }
 
 const HISTORY_KEY = "pi-history";
@@ -80,6 +87,21 @@ export function getBestScore(game: GameKind): number {
 export function getTotalSessions(game?: GameKind): number {
   const history = getHistory();
   return game ? history.filter((r) => r.game === game).length : history.length;
+}
+
+export function getTrainingSetProgress(trainingSetId: string): TrainingSetProgress {
+  const sessions = getHistory().filter((record) =>
+    record.game === "training" && record.trainingSetId === trainingSetId
+  );
+  const accuracies = sessions
+    .filter((record) => typeof record.correct === "number" && typeof record.total === "number" && record.total > 0)
+    .map((record) => Math.round(((record.correct ?? 0) / (record.total ?? 1)) * 100));
+
+  return {
+    sessionCount: sessions.length,
+    lastPracticed: sessions.length > 0 ? Math.max(...sessions.map((record) => record.timestamp)) : null,
+    bestAccuracy: accuracies.length > 0 ? Math.max(...accuracies) : null,
+  };
 }
 
 export function getStreak(): number {

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Check, X, RotateCcw, Plus, Pencil, Trash2, Play, Pause, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { getDigitColor, getRawDigits, validateInput, TRAINING_LEVELS } from "@/lib/pi-engine";
-import { logSession } from "@/lib/history";
+import { getTrainingSetProgress, logSession } from "@/lib/history";
 import {
   loadTrainingChunkSets,
   saveTrainingChunkSets,
@@ -110,6 +110,9 @@ export default function Training() {
   const hasLiveMismatch = liveValidation !== null && !liveValidation.correct;
   const sessionName = selectedSet?.name ?? (level ? `${level.label} — ${level.digits} digits` : "");
   const hasSession = selectedSet !== null || selectedLevel !== null;
+  const trackedTrainingSetId = selectedSet && savedSets.some((set) => set.id === selectedSet.id)
+    ? selectedSet.id
+    : undefined;
 
   const maxDigits = getRawDigits().length;
   const quickStartNumber = Number(quickFrom);
@@ -254,7 +257,7 @@ export default function Training() {
   const practiceDraft = () => {
     if (!draftPatternValid) return;
     startChunkSet({
-      id: draft.id ?? "unsaved-custom-practice",
+      id: "unsaved-custom-practice",
       name: draft.name.trim() || `Custom practice · digits ${draftFrom}–${draftTo}`,
       from: draftFrom,
       to: draftTo,
@@ -365,9 +368,15 @@ export default function Training() {
   const completeRecall = useCallback((answer: string) => {
     const validation = validateInput(answer, sessionFrom - 1);
     setResult({ correct: validation.correct && validation.correctCount === totalDigits, count: validation.correctCount });
-    logSession({ game: "training", score: validation.correctCount, correct: validation.correctCount, total: totalDigits });
+    logSession({
+      game: "training",
+      score: validation.correctCount,
+      correct: validation.correctCount,
+      total: totalDigits,
+      ...(trackedTrainingSetId ? { trainingSetId: trackedTrainingSetId } : {}),
+    });
     setPhase("result");
-  }, [sessionFrom, totalDigits]);
+  }, [sessionFrom, totalDigits, trackedTrainingSetId]);
 
   const handleRecallInput = useCallback((raw: string) => {
     if (successTimerRef.current) clearTimeout(successTimerRef.current);
@@ -847,7 +856,9 @@ export default function Training() {
               <p className="text-sm text-muted-foreground">Your saved custom patterns will appear here.</p>
             ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl">
-                {savedSets.map((set) => (
+                {savedSets.map((set) => {
+                  const progress = getTrainingSetProgress(set.id);
+                  return (
                   <div key={set.id} className="glass rounded-2xl p-5 flex flex-col">
                     <div className="flex items-start justify-between gap-3 mb-3">
                       <div className="min-w-0">
@@ -873,6 +884,21 @@ export default function Training() {
                       </div>
                     </div>
                     <p className="text-xs text-muted-foreground font-mono mb-4">{set.chunkSizes.join(" · ")} digits per group</p>
+                    <div className="mb-4 grid grid-cols-2 gap-2">
+                      <div className="rounded-lg bg-secondary/40 px-3 py-2">
+                        <p className="text-[11px] text-muted-foreground">Practice sessions</p>
+                        <p className="mt-0.5 font-mono text-sm font-semibold">{progress.sessionCount}</p>
+                      </div>
+                      <div className="rounded-lg bg-secondary/40 px-3 py-2">
+                        <p className="text-[11px] text-muted-foreground">Best accuracy</p>
+                        <p className="mt-0.5 font-mono text-sm font-semibold">{progress.bestAccuracy === null ? "—" : `${progress.bestAccuracy}%`}</p>
+                      </div>
+                    </div>
+                    <p className="mb-4 text-xs text-muted-foreground">
+                      {progress.lastPracticed === null
+                        ? "Not practiced yet"
+                        : `Last practiced ${new Date(progress.lastPracticed).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`}
+                    </p>
                     <button
                       type="button"
                       onClick={() => startChunkSet(set)}
@@ -881,7 +907,8 @@ export default function Training() {
                       <Play className="w-4 h-4" /> Practice set
                     </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>
