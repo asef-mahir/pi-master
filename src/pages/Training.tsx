@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, X, RotateCcw, Plus, Pencil, Trash2, Play, Pause, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +20,6 @@ interface ChunkSetDraft {
   from: string;
   visibleCount: number;
   endAt: number;
-  selectedDigit: number;
   breaks: number[];
 }
 
@@ -71,6 +71,7 @@ function makeId(): string {
 export default function Training() {
   const [savedSets, setSavedSets] = useState<TrainingChunkSet[]>(loadTrainingChunkSets);
   const [draft, setDraft] = useState<ChunkSetDraft | null>(null);
+  const [activeTab, setActiveTab] = useState<"levels" | "quick" | "sets">("levels");
   const [quickFrom, setQuickFrom] = useState("1");
   const [quickCount, setQuickCount] = useState(String(QUICK_PRACTICE_DEFAULT_COUNT));
   const [selectedLevel, setSelectedLevel] = useState<number | null>(null);
@@ -91,6 +92,7 @@ export default function Training() {
   const typingFocusRef = useRef<{ wasFocused: boolean; selectionStart: number | null; selectionEnd: number | null } | null>(null);
   const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chunkEditorRef = useRef<HTMLDivElement>(null);
+  const modePanelRef = useRef<HTMLDivElement>(null);
   const shouldScrollToEditor = useRef(false);
   const deleteDialogRef = useRef<HTMLDivElement>(null);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
@@ -118,6 +120,7 @@ export default function Training() {
     && quickCountNumber >= 1
     && quickStartNumber + quickCountNumber - 1 <= maxDigits;
   const draftFrom = Number(draft?.from);
+  const isChunkEditorOpen = draft !== null;
   const availableFromStart = Number.isInteger(draftFrom) && draftFrom >= 1 && draftFrom <= maxDigits
     ? maxDigits - draftFrom + 1
     : 0;
@@ -141,6 +144,7 @@ export default function Training() {
 
   const openNewDraft = (from = 1, count = QUICK_PRACTICE_DEFAULT_COUNT) => {
     const visible = Math.min(count, maxDigits - from + 1);
+    setActiveTab("sets");
     shouldScrollToEditor.current = true;
     setDraft({
       id: null,
@@ -148,13 +152,13 @@ export default function Training() {
       from: String(from),
       visibleCount: visible,
       endAt: visible,
-      selectedDigit: visible,
       breaks: breaksFromSizes(groupsOfFive(visible)),
     });
   };
 
   const openEditDraft = (set: TrainingChunkSet) => {
     const count = set.to - set.from + 1;
+    setActiveTab("sets");
     shouldScrollToEditor.current = true;
     setDraft({
       id: set.id,
@@ -162,7 +166,6 @@ export default function Training() {
       from: String(set.from),
       visibleCount: count,
       endAt: count,
-      selectedDigit: count,
       breaks: breaksFromSizes(set.chunkSizes),
     });
   };
@@ -207,13 +210,7 @@ export default function Training() {
       ...draft,
       visibleCount: nextCount,
       endAt: draft.endAt === visibleCount ? nextCount : draft.endAt,
-      selectedDigit: draft.selectedDigit === visibleCount ? nextCount : draft.selectedDigit,
     });
-  };
-
-  const setEndAtSelectedDigit = () => {
-    if (!draft) return;
-    setDraft({ ...draft, endAt: draft.selectedDigit });
   };
 
   const deleteSet = (set: TrainingChunkSet) => {
@@ -495,6 +492,17 @@ export default function Training() {
   }, [draft]);
 
   useEffect(() => {
+    if (!isChunkEditorOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDraft(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isChunkEditorOpen]);
+
+  useEffect(() => {
     if (!deleteTarget) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -562,26 +570,73 @@ export default function Training() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
             <div>
-              <h1 className="text-3xl font-bold mb-2">Training Mode</h1>
-              <p className="text-muted-foreground">Choose a classic level or practice with your own chunk pattern.</p>
+              <h1 className="text-3xl font-bold mb-2">Training</h1>
+              <p className="text-muted-foreground">Choose a path, set your pace, and build your pi memory.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => openNewDraft()}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-accent font-semibold text-primary-foreground inline-flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" /> Create chunk set
-            </button>
+            {activeTab === "sets" && (
+              <button
+                type="button"
+                onClick={() => openNewDraft()}
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-accent font-semibold text-primary-foreground inline-flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" /> Create chunk set
+              </button>
+            )}
           </div>
 
+          <div role="group" aria-label="Training modes" className="mb-6 inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-secondary/50 p-1">
+            {([
+              ["levels", "Classic levels"],
+              ["quick", "Quick practice"],
+              ["sets", `My chunk sets${savedSets.length ? ` · ${savedSets.length}` : ""}`],
+            ] as const).map(([tab, label]) => (
+              <button
+                key={tab}
+                type="button"
+                aria-pressed={activeTab === tab}
+                onClick={() => {
+                  setActiveTab(tab);
+                  if (tab !== "sets" && draft) setDraft(null);
+                  requestAnimationFrame(() => {
+                    modePanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  });
+                }}
+                className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${activeTab === tab ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <AnimatePresence>
           {draft && (
-            <div ref={chunkEditorRef} className="glass rounded-2xl p-5 sm:p-6 mb-10">
-              <div className="flex items-start justify-between gap-4 mb-5">
-                <div>
-                  <h2 className="text-xl font-semibold">{draft.id ? "Edit chunk set" : "Create a chunk set"}</h2>
-                  <p className="text-sm text-muted-foreground mt-1">See the digits, then tap between them to make your own groups.</p>
+            <motion.div
+              key="chunk-set-editor"
+              ref={chunkEditorRef}
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              className="glass rounded-2xl border border-primary/15 p-5 shadow-lg sm:p-6 mb-6"
+            >
+              <div className="flex items-start justify-between gap-4 mb-5 sm:mb-6">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    {draft.id ? <Pencil className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary mb-1">Personalize your practice</p>
+                    <h2 id="chunk-editor-title" className="text-xl font-semibold">{draft.id ? "Edit chunk set" : "Create a chunk set"}</h2>
+                    <p className="text-sm text-muted-foreground mt-1">Name your pattern, choose where it starts, then tap the digit gaps to group it.</p>
+                  </div>
                 </div>
-                <button type="button" onClick={() => setDraft(null)} className="text-sm text-muted-foreground hover:text-foreground">Cancel</button>
+                <button
+                  type="button"
+                  onClick={() => setDraft(null)}
+                  aria-label="Close chunk set editor"
+                  className="rounded-xl p-2 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4 mb-4">
@@ -614,7 +669,6 @@ export default function Training() {
                         from: nextFrom,
                         visibleCount: nextVisibleCount,
                         endAt: Math.min(draft.endAt, nextVisibleCount),
-                        selectedDigit: Math.min(draft.selectedDigit, nextVisibleCount),
                       });
                     }}
                     className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground outline-none focus:ring-2 focus:ring-ring"
@@ -624,27 +678,30 @@ export default function Training() {
 
               <div className="mb-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <p className="text-sm font-medium">Tap a gap to add or remove a chunk break.</p>
-                  <p className="text-xs text-muted-foreground">Select the final digit to choose what gets saved.</p>
+                  <p className="text-sm font-medium">Tap a digit to set the end; tap a gap to add or remove a chunk break.</p>
                 </div>
                 <div className="max-h-64 overflow-y-auto rounded-xl border border-border/60 bg-secondary/30 p-3 sm:p-4">
-                  <div className="flex flex-wrap items-center gap-y-1" aria-label="Pi digits chunk editor">
+                  <div className="flex flex-wrap items-start gap-y-2" aria-label="Pi digits chunk editor">
                     {draftVisibleDigits.split("").map((digit, index) => {
                       const position = index + 1;
                       const afterEnd = position > draft.endAt;
                       const hasBreak = draft.breaks.includes(position);
-                      const isSelected = draft.selectedDigit === position;
                       return (
-                        <span key={index} className={`inline-flex items-center ${afterEnd ? "opacity-40" : ""}`}>
-                          <button
-                            type="button"
-                            onClick={() => setDraft({ ...draft, selectedDigit: position })}
-                            aria-label={`Select pi digit ${draftFrom + index} as the end`}
-                            aria-pressed={isSelected}
-                            className={`rounded-md px-0.5 font-mono text-xl sm:text-2xl leading-10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected ? "bg-primary/20 text-primary" : "text-foreground hover:bg-primary/10"}`}
-                          >
-                            {digit}
-                          </button>
+                        <span key={index} className={`inline-flex items-start ${afterEnd ? "opacity-40" : ""}`}>
+                          <span className="inline-flex flex-col items-center">
+                            <button
+                              type="button"
+                              onClick={() => setDraft({ ...draft, endAt: position })}
+                              aria-label={`Set last included pi digit to ${draftFrom + index}`}
+                              aria-pressed={draft.endAt === position}
+                              className={`rounded-md px-0.5 font-mono text-xl sm:text-2xl leading-10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${draft.endAt === position ? "bg-primary/20 text-primary ring-1 ring-primary/40" : "text-foreground hover:bg-primary/10"}`}
+                            >
+                              {digit}
+                            </button>
+                            {draft.endAt === position && (
+                              <span className="rounded-b bg-primary px-1 text-[9px] font-bold leading-3 tracking-wide text-primary-foreground">END</span>
+                            )}
+                          </span>
                           {position < visibleCount && (
                             <button
                               type="button"
@@ -662,9 +719,7 @@ export default function Training() {
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs text-muted-foreground">
-                    Showing {visibleCount} digits starting at pi digit {draftFrom || "—"}.
-                  </p>
+                  <p className="text-xs text-muted-foreground">Showing {visibleCount} digits from pi digit {draftFrom || "—"}.</p>
                   <button
                     type="button"
                     onClick={showMoreDigits}
@@ -677,32 +732,18 @@ export default function Training() {
               </div>
 
               {draftRangeValid && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-secondary/40 p-3 mb-4">
-                  <div className="text-sm">
-                    <span className="text-muted-foreground">Included: pi digits {draftFrom}–</span>
-                    <span className="font-mono font-bold text-foreground">{draftFrom + draft.endAt - 1}</span>
-                    <span className="text-muted-foreground"> · {draft.endAt} digits · {draftSizes.length} groups</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={setEndAtSelectedDigit}
-                    disabled={draft.selectedDigit === draft.endAt}
-                    className="text-sm font-semibold text-primary hover:text-primary/80 disabled:cursor-default disabled:opacity-50"
-                  >
-                    Set last digit to {draftFrom + draft.selectedDigit - 1}
-                  </button>
+                <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-secondary/40 px-3 py-2.5 text-sm">
+                  <span className="text-muted-foreground">Selected range: </span>
+                  <span className="font-mono font-bold text-foreground">{draftFrom}–{draftFrom + draft.endAt - 1}</span>
+                  <span className="text-xs text-muted-foreground"> · {draft.endAt} digits · {draftSizes.length} groups</span>
                 </div>
               )}
-              <p className="text-xs text-muted-foreground -mt-2 mb-4">
-                Digits after the selected last digit are excluded from this set.
-              </p>
-
               {draftPreview.length > 0 && (
-                <div className="rounded-xl bg-secondary/40 p-4 mb-4" aria-label="Chunk set preview">
-                  <p className="text-xs text-muted-foreground mb-2">Preview · digits {draftFrom}–{draftTo}</p>
-                  <div className="flex flex-wrap gap-x-4 gap-y-2 font-mono text-lg text-primary">
-                    {draftPreview.map((chunk, index) => <span key={index}>{chunk}</span>)}
-                  </div>
+                <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-secondary/30 px-3 py-2.5" aria-label="Chunk pattern preview">
+                  <span className="mr-1 text-xs font-medium text-muted-foreground">Live pattern</span>
+                  {draftPreview.map((chunk, index) => (
+                    <span key={index} className="rounded-md bg-background/80 px-2 py-1 font-mono text-sm font-semibold text-primary">{chunk}</span>
+                  ))}
                 </div>
               )}
               {!draft.name.trim() && <p className="text-xs text-destructive mb-3">Give this chunk set a name to save it.</p>}
@@ -724,9 +765,12 @@ export default function Training() {
                   Practice without saving
                 </button>
               </div>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
 
+          <div ref={modePanelRef} key={activeTab} className="scroll-mt-24">
+          {activeTab === "quick" && (
           <section className="glass rounded-2xl p-5 sm:p-6 mb-10 max-w-5xl">
             <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
               <div>
@@ -756,9 +800,6 @@ export default function Training() {
                   onChange={(event) => setQuickCount(event.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground outline-none focus:ring-2 focus:ring-ring"
                 />
-                <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                  Up to {quickStartNumber >= 1 && quickStartNumber <= maxDigits ? maxDigits - quickStartNumber + 1 : maxDigits} digits available from this start.
-                </span>
               </label>
               <button
                 type="button"
@@ -769,6 +810,9 @@ export default function Training() {
                 <Play className="w-4 h-4" /> Start
               </button>
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Up to {quickStartNumber >= 1 && quickStartNumber <= maxDigits ? maxDigits - quickStartNumber + 1 : maxDigits} digits available from this start.
+            </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground mr-1">Quick picks:</span>
               {[25, 50, 100].map((count) => (
@@ -794,7 +838,9 @@ export default function Training() {
               <p role="alert" className="mt-3 text-sm text-destructive">Enter a valid starting digit and count within the available pi digits.</p>
             )}
           </section>
+          )}
 
+          {activeTab === "sets" && (
           <section className="mb-10">
             <h2 className="text-xl font-semibold mb-4">Your chunk sets</h2>
             {savedSets.length === 0 ? (
@@ -839,7 +885,9 @@ export default function Training() {
               </div>
             )}
           </section>
+          )}
 
+          {activeTab === "levels" && (
           <section>
             <h2 className="text-xl font-semibold mb-4">Classic levels</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl">
@@ -849,9 +897,9 @@ export default function Training() {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => startClassicLevel(i)}
-                  className="glass rounded-2xl p-6 text-left hover:border-primary/30 transition-all group"
+                  className="glass rounded-2xl p-4 sm:p-5 text-left hover:border-primary/30 transition-all group"
                 >
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${lvl.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${lvl.color} flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
                     <span className="font-mono font-bold text-sm text-primary-foreground">{lvl.digits}</span>
                   </div>
                   <h3 className="font-semibold text-lg">{lvl.label}</h3>
@@ -860,8 +908,11 @@ export default function Training() {
               ))}
             </div>
           </section>
+          )}
+          </div>
         </motion.div>
 
+        {createPortal(
         <AnimatePresence>
           {deleteTarget && (
             <motion.div
@@ -916,7 +967,9 @@ export default function Training() {
               </motion.div>
             </motion.div>
           )}
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body
+        )}
       </div>
     );
   }
