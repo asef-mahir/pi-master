@@ -1,4 +1,4 @@
-// 9999 digits of pi after the decimal point (positions 1-9999)
+// 10,000 digits of pi after the decimal point (positions 1-10,000)
 // Source: pi delivery API
 export const PI_DIGITS =
   "1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679" +
